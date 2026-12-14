@@ -6,7 +6,7 @@ import sys
 from pathlib import Path
 
 from PySide6.QtCore import Qt, QThread, Signal
-from PySide6.QtGui import QDragEnterEvent, QDropEvent
+from PySide6.QtGui import QDragEnterEvent, QDropEvent, QIcon
 from PySide6.QtWidgets import (
     QAbstractItemView,
     QApplication,
@@ -40,6 +40,28 @@ from eps2pdf.converter import (
 )
 
 EPS_FILE_FILTER = "EPS 파일 (*.eps *.epsf *.epsi *.ps);;모든 파일 (*)"
+
+
+def _find_icon_path() -> Path | None:
+    """Locate the bundled application icon in source or PyInstaller builds."""
+    candidates: list[Path] = []
+    meipass = getattr(sys, "_MEIPASS", None)
+    if meipass:
+        candidates.append(Path(meipass) / "eps2pdf" / "assets")
+    candidates.append(Path(__file__).resolve().parent / "assets")
+
+    names = ("icon.ico", "icon.png") if sys.platform == "win32" else ("icon.png", "icon.ico")
+    for base in candidates:
+        for name in names:
+            path = base / name
+            if path.is_file():
+                return path
+    return None
+
+
+def load_app_icon() -> QIcon:
+    path = _find_icon_path()
+    return QIcon(str(path)) if path else QIcon()
 
 
 class ConversionWorker(QThread):
@@ -106,6 +128,9 @@ class MainWindow(QMainWindow):
     def __init__(self) -> None:
         super().__init__()
         self.setWindowTitle(f"eps2pdf {__version__}")
+        icon = load_app_icon()
+        if not icon.isNull():
+            self.setWindowIcon(icon)
         self.resize(720, 620)
         self.setAcceptDrops(True)
 
@@ -477,7 +502,18 @@ class MainWindow(QMainWindow):
 
 
 def main(argv: list[str] | None = None) -> int:
+    if sys.platform == "win32":
+        try:
+            import ctypes
+
+            ctypes.windll.shell32.SetCurrentProcessExplicitAppUserModelID("eps2pdf.gui")
+        except Exception:
+            pass
+
     app = QApplication(sys.argv if argv is None else [sys.argv[0], *argv])
+    icon = load_app_icon()
+    if not icon.isNull():
+        app.setWindowIcon(icon)
     window = MainWindow()
     window.show()
     return app.exec()
