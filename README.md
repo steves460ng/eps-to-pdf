@@ -24,27 +24,43 @@ Conversion goes through Ghostscript's `pdfwrite` device, which turns PostScript 
 pip install git+https://github.com/steves460ng/eps-to-pdf
 ```
 
+To include the PySide6 desktop GUI:
+
+```bash
+pip install 'eps2pdf[gui] @ git+https://github.com/steves460ng/eps-to-pdf'
+# or from a local clone:
+pip install -e '.[gui]'
+```
+
+Run the GUI with:
+
+```bash
+eps2pdf-gui
+```
+
 ## Standalone executable (PyInstaller)
 
-You can build a single-file executable that runs without Python installed.
+You can build single-file executables (`eps2pdf` CLI and `eps2pdf-gui` PySide6 GUI) that run without Python installed.
 
 **Windows** (only Python 3.9+ needs to be installed beforehand; run the scripts by double-clicking or from `cmd` in the repo folder):
 
-1. `install_packages.bat`: creates a private virtual env `.venv-build`, installs eps2pdf, PyInstaller, pytest and pypdf into it, and installs Ghostscript with winget if it is missing (if winget is unavailable or fails, it prints the download link instead).
-2. `build_windows.bat`: builds `dist\eps2pdf.exe` and checks that it runs. If step 1 has not been run yet, it runs it first.
+1. `install_packages.bat`: creates a private virtual env `.venv-build`, installs eps2pdf, PySide6, PyInstaller, pytest and pypdf into it, and installs Ghostscript with winget if it is missing (if winget is unavailable or fails, it prints the download link instead).
+2. `build_windows.bat`: builds `dist\eps2pdf.exe` and `dist\eps2pdf-gui.exe` and checks that they were created. If step 1 has not been run yet, it runs it first.
 
 To run the tests on Windows: `.venv-build\Scripts\python -m pytest`.
 
 **Other OS:**
 
 ```bash
-pip install -e '.[build]'
-python build_exe.py
+pip install -e '.[build,gui]'
+python build_exe.py              # builds both CLI and GUI
+python build_exe.py --target cli # CLI only
+python build_exe.py --target gui # GUI only
 ```
 
-The result is `dist/eps2pdf` (`dist/eps2pdf.exe` on Windows). Things to know:
+The results are `dist/eps2pdf` and `dist/eps2pdf-gui` (`dist/eps2pdf.exe` and `dist/eps2pdf-gui.exe` on Windows). Things to know:
 
-- **Ghostscript is not bundled.** It must be installed on the machine that runs the executable. eps2pdf finds it on PATH, and also looks in the usual install locations that are often not on PATH (`C:\Program Files\gs\gs*\bin` on Windows, picking the newest version; Homebrew/MacPorts paths on macOS). Otherwise pass `--gs`.
+- **Ghostscript is not bundled.** It must be installed on the machine that runs the executable. eps2pdf finds it on PATH, and also looks in the usual install locations that are often not on PATH (`C:\Program Files\gs\gs*\bin` on Windows, picking the newest version; Homebrew/MacPorts paths on macOS). Otherwise pass `--gs` (or choose it in the GUI).
 - **Build on each OS you ship for.** PyInstaller does not cross-compile: the Windows `.exe` has to be built on Windows.
 - The macOS executable is not signed, so Gatekeeper may block it on first run (right-click → Open, or `xattr -d com.apple.quarantine eps2pdf`).
 

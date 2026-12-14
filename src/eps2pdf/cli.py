@@ -7,20 +7,14 @@ import sys
 from pathlib import Path
 
 from eps2pdf import __version__
-from eps2pdf.converter import ConversionError, convert, find_ghostscript
-
-EPS_SUFFIXES = {".eps", ".epsf", ".epsi", ".ps"}
-
-
-def collect_inputs(paths: list[str], recursive: bool) -> list[Path]:
-    files: list[Path] = []
-    for p in map(Path, paths):
-        if p.is_dir():
-            pattern = "**/*" if recursive else "*"
-            files += sorted(f for f in p.glob(pattern) if f.is_file() and f.suffix.lower() in EPS_SUFFIXES)
-        else:
-            files.append(p)
-    return files
+from eps2pdf.converter import (
+    EPS_SUFFIXES,
+    ConversionError,
+    collect_inputs,
+    convert,
+    find_ghostscript,
+    resolve_output_path,
+)
 
 
 def parse_args(argv: list[str] | None) -> argparse.Namespace:
@@ -57,12 +51,7 @@ def main(argv: list[str] | None = None) -> int:
 
     failures = 0
     for src in files:
-        if args.output:
-            dst = Path(args.output)
-        elif args.outdir:
-            dst = Path(args.outdir) / (src.stem + ".pdf")
-        else:
-            dst = src.with_suffix(".pdf")
+        dst = resolve_output_path(src, output=args.output, outdir=args.outdir)
 
         if dst.exists() and not args.force:
             print(f"건너뜀: {dst} 가 이미 있습니다 (-f 로 덮어쓰기)", file=sys.stderr)

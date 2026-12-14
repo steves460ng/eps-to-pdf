@@ -12,11 +12,15 @@ license = { text = "MIT" }
 dependencies = []
 
 [project.optional-dependencies]
+gui = ["PySide6>=6.6"]
 test = ["pytest", "pypdf"]
 build = ["pyinstaller>=6"]
 
 [project.scripts]
 eps2pdf = "eps2pdf.cli:main"
+
+[project.gui-scripts]
+eps2pdf-gui = "eps2pdf.gui:main"
 
 [tool.setuptools.packages.find]
 where = ["src"]

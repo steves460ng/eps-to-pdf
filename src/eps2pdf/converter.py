@@ -13,9 +13,11 @@ import re
 import shutil
 import subprocess
 import sys
+from collections.abc import Sequence
 from pathlib import Path
 
 GS_CANDIDATES = ("gs", "gswin64c", "gswin32c")
+EPS_SUFFIXES = {".eps", ".epsf", ".epsi", ".ps"}
 
 
 class ConversionError(RuntimeError):
@@ -112,6 +114,32 @@ def build_command(gs: str, src: Path, dst: Path, extra: list[str] | None = None)
     ]
 
 
+def collect_inputs(paths: Sequence[str | Path], recursive: bool = False) -> list[Path]:
+    """Collect EPS files from file and/or folder paths."""
+    files: list[Path] = []
+    for p in map(Path, paths):
+        if p.is_dir():
+            pattern = "**/*" if recursive else "*"
+            files += sorted(f for f in p.glob(pattern) if f.is_file() and f.suffix.lower() in EPS_SUFFIXES)
+        else:
+            files.append(p)
+    return files
+
+
+def resolve_output_path(
+    src: Path,
+    *,
+    output: str | Path | None = None,
+    outdir: str | Path | None = None,
+) -> Path:
+    """Compute the destination PDF path for a single EPS source."""
+    if output:
+        return Path(output)
+    if outdir:
+        return Path(outdir) / (src.stem + ".pdf")
+    return src.with_suffix(".pdf")
+
+
 def convert(src: Path, dst: Path, gs: str | None = None, extra: list[str] | None = None) -> Path:
     """Convert one EPS file to PDF. Returns the output path."""
     src = Path(src)
@@ -124,7 +152,8 @@ def convert(src: Path, dst: Path, gs: str | None = None, extra: list[str] | None
     # Write to a temp file first so a failed run never leaves a broken PDF.
     tmp = dst.with_name(dst.name + ".part")
     cmd = build_command(gs_path, src, tmp, extra)
-    proc = subprocess.run(cmd, capture_output=True, text=True)
+    creationflags = getattr(subprocess, "CREATE_NO_WINDOW", 0) if sys.platform == "win32" else 0
+    proc = subprocess.run(cmd, capture_output=True, text=True, creationflags=creationflags)
     if proc.returncode != 0 or not tmp.exists() or tmp.stat().st_size == 0:
         tmp.unlink(missing_ok=True)
         detail = (proc.stderr or proc.stdout).strip()

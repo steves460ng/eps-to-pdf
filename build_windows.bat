@@ -10,21 +10,27 @@ if not exist "%VPY%" (
     echo Build env not found. Running install_packages.bat first ...
     call install_packages.bat nopause || goto :fail
 )
-"%VPY%" -c "import PyInstaller" 2>nul || (
-    echo PyInstaller missing. Running install_packages.bat ...
+"%VPY%" -c "import PyInstaller, PySide6" 2>nul || (
+    echo PyInstaller or PySide6 missing. Running install_packages.bat ...
     call install_packages.bat nopause || goto :fail
 )
 
-echo Building dist\eps2pdf.exe ...
+echo Building dist\eps2pdf.exe and dist\eps2pdf-gui.exe ...
 "%VPY%" build_exe.py || goto :fail
 if not exist "dist\eps2pdf.exe" (
     echo [ERROR] Build finished but dist\eps2pdf.exe was not created.
     goto :fail
 )
+if not exist "dist\eps2pdf-gui.exe" (
+    echo [ERROR] Build finished but dist\eps2pdf-gui.exe was not created.
+    goto :fail
+)
 "dist\eps2pdf.exe" --version || goto :fail
 
 echo.
-echo [OK] Built: %CD%\dist\eps2pdf.exe
+echo [OK] Built:
+echo      %CD%\dist\eps2pdf.exe
+echo      %CD%\dist\eps2pdf-gui.exe
 call :maybe_pause
 endlocal
 exit /b 0
