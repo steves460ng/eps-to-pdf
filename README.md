@@ -15,11 +15,8 @@ Conversion goes through Ghostscript's `pdfwrite` device, which turns PostScript 
 
 ## Requirements
 
-- Python 3.9+
-- [Ghostscript](https://ghostscript.com/) 9.5x or later
-  - macOS: `brew install ghostscript`
-  - Ubuntu/Debian: `sudo apt install ghostscript`
-  - Windows: install from the official site, and if `gswin64c` is not on your PATH, pass its location with `--gs`
+- Python 3.9+ (not needed if you use the standalone executable)
+- [Ghostscript](https://ghostscript.com/) 9.5x or later, installed on the machine that runs the conversion. See [Installing Ghostscript](#installing-ghostscript) below.
 
 ## Installation
 
@@ -69,8 +66,77 @@ eps2pdf figures/ -f                   # overwrite existing PDFs
 | `-f, --force` | Overwrite existing PDFs (without it, they are skipped) |
 | `--gs PATH` | Path to the Ghostscript executable (can also be set with the `EPS2PDF_GS` environment variable) |
 | `-q, --quiet` | Hide progress messages |
+| `--version` | Print the eps2pdf version |
+| `-h, --help` | Show the help |
 
 Exit codes: `0` success, `1` some files failed or were skipped, `2` bad arguments or no input, `3` Ghostscript not found.
+
+## Installing Ghostscript
+
+eps2pdf does the conversion by running Ghostscript, so Ghostscript must be installed separately. It is not bundled with eps2pdf or with the standalone executable.
+
+**Official download page:** https://ghostscript.com/releases/gsdnld.html. Pick "Ghostscript AGPL Release" for your OS. The installers are hosted on Artifex's GitHub releases (https://github.com/ArtifexSoftware/ghostpdl-downloads/releases), which also lists older versions and checksums.
+
+### Windows
+
+1. On the download page, choose **Ghostscript for Windows (64 bit)**. The file is named like `gs<version>w64.exe` (for example `gs10031w64.exe` for 10.03.1).
+   - Use the 32-bit installer (`gs<version>w32.exe`) only on 32-bit Windows.
+2. Run the installer and keep the default location, `C:\Program Files\gs\gs<version>\`. The command-line executable is `bin\gswin64c.exe`.
+3. The installer does not normally add Ghostscript to PATH. That's fine: eps2pdf looks in `C:\Program Files\gs\gs*\bin` on its own and uses the newest version there. If you installed it elsewhere, pass `--gs "D:\path\to\gswin64c.exe"` or set the `EPS2PDF_GS` environment variable.
+4. Alternatively, `install_packages.bat` tries `winget install --id ArtifexSoftware.GhostScript --exact`. If winget is missing or that ID is not found, install from the download page instead. To check the current winget ID, run `winget search ghostscript`.
+
+### macOS
+
+```bash
+brew install ghostscript
+```
+
+eps2pdf also looks in `/opt/homebrew/bin` (Apple Silicon), `/usr/local/bin` (Intel) and `/opt/local/bin` (MacPorts), so it works even when started from a place that does not see your shell's PATH.
+
+### Linux
+
+```bash
+sudo apt install ghostscript        # Debian / Ubuntu
+sudo dnf install ghostscript        # Fedora / RHEL
+```
+
+### Check the installation
+
+```bash
+gs --version          # macOS / Linux
+gswin64c --version    # Windows (if on PATH)
+```
+
+### License
+
+Ghostscript is dual-licensed: AGPL, or a commercial license from Artifex. Installing it yourself for your own use is unaffected. If you plan to **bundle Ghostscript inside software you distribute**, read https://ghostscript.com/licensing first: shipping the AGPL version inside a non-AGPL application may require a commercial license.
+
+## Ghostscript command-line options used
+
+For each file, eps2pdf runs the command below (on Windows the executable is `gswin64c`). You can run it by hand to get the same result, or adjust it.
+
+```bash
+gs -dSAFER -dBATCH -dNOPAUSE -dQUIET -sDEVICE=pdfwrite -dEPSCrop -dCompatibilityLevel=1.7 -dEmbedAllFonts=true -dSubsetFonts=true -dDownsampleColorImages=false -dDownsampleGrayImages=false -dDownsampleMonoImages=false -dAutoFilterColorImages=false -dAutoFilterGrayImages=false -dColorImageFilter=/FlateEncode -dGrayImageFilter=/FlateEncode -dEncodeColorImages=true -dEncodeGrayImages=true -sColorConversionStrategy=LeaveColorUnchanged -sOutputFile=output.pdf -c "<< /NeverEmbed [ ] >> setdistillerparams" -f input.eps
+```
+
+| Option | What it does |
+|---|---|
+| `-dSAFER` | Blocks the PostScript code from reading or writing arbitrary files (an EPS file is a program) |
+| `-dBATCH -dNOPAUSE` | Exit when done, and don't wait for a key press between pages |
+| `-dQUIET` | Suppress Ghostscript's startup messages |
+| `-sDEVICE=pdfwrite` | Write PDF. This device translates PostScript drawing operators into PDF vector operators instead of rendering pixels |
+| `-dEPSCrop` | Make the page exactly the size of the EPS `%%BoundingBox` (otherwise the figure is placed on a full Letter/A4 page) |
+| `-dCompatibilityLevel=1.7` | Produce PDF 1.7 |
+| `-dEmbedAllFonts=true` | Embed the fonts used, so text renders the same everywhere and stays selectable text |
+| `-dSubsetFonts=true` | Embed only the glyphs actually used, to keep files small |
+| `-dDownsampleColorImages=false`, `-dDownsampleGrayImages=false`, `-dDownsampleMonoImages=false` | Don't lower the resolution of bitmap images that are already in the EPS |
+| `-dAutoFilterColorImages=false`, `-dAutoFilterGrayImages=false` | Don't let Ghostscript pick JPEG compression for images on its own |
+| `-dColorImageFilter=/FlateEncode`, `-dGrayImageFilter=/FlateEncode` | Compress images losslessly (Flate/ZIP) instead of JPEG |
+| `-dEncodeColorImages=true`, `-dEncodeGrayImages=true` | Apply the compression above (images stay lossless but not uncompressed) |
+| `-sColorConversionStrategy=LeaveColorUnchanged` | Keep colors as authored: CMYK stays CMYK, spot colors stay spot colors |
+| `-sOutputFile=output.pdf` | Output file. eps2pdf writes to `output.pdf.part` first and renames it only on success, so a failed run never leaves a broken PDF |
+| `-c "<< /NeverEmbed [ ] >> setdistillerparams"` | Runs this PostScript before the input. By default Ghostscript never embeds the 14 standard fonts (Helvetica, Times, Courier, ...). Clearing that list embeds them too |
+| `-f input.eps` | Marks the end of `-c` code and gives the input file |
 
 ## Tests
 
