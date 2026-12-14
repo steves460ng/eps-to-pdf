@@ -31,7 +31,12 @@ pip install git+https://github.com/steves460ng/eps-to-pdf
 
 You can build a single-file executable that runs without Python installed.
 
-**Windows:** double-click `build_windows.bat` (or run it from `cmd` in the repo folder). It creates a private virtual env `.venv-build`, installs PyInstaller there, builds, and checks the result. Only Python 3.9+ needs to be installed beforehand.
+**Windows** (only Python 3.9+ needs to be installed beforehand; run the scripts by double-clicking or from `cmd` in the repo folder):
+
+1. `install_packages.bat`: creates a private virtual env `.venv-build`, installs eps2pdf, PyInstaller, pytest and pypdf into it, and installs Ghostscript with winget if it is missing (if winget is unavailable or fails, it prints the download link instead).
+2. `build_windows.bat`: builds `dist\eps2pdf.exe` and checks that it runs. If step 1 has not been run yet, it runs it first.
+
+To run the tests on Windows: `.venv-build\Scripts\python -m pytest`.
 
 **Other OS:**
 
