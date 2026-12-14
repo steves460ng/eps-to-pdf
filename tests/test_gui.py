@@ -129,3 +129,14 @@ def test_conversion_worker_runs_and_skips_existing(qapp, tmp_path, monkeypatch):
 
     assert converted == [(src1, outdir / "a.pdf")]
     assert summaries == [(1, 1, 0, False)]
+
+
+def test_gui_loads_app_icon(qapp):
+    from eps2pdf.gui import MainWindow, load_app_icon
+
+    icon = load_app_icon()
+    assert not icon.isNull()
+
+    win = MainWindow()
+    assert not win.windowIcon().isNull()
+    win.close()

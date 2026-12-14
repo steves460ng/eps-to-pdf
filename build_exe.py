@@ -13,15 +13,18 @@ Ghostscript is not bundled; it must be installed on the machine that runs the ex
 from __future__ import annotations
 
 import argparse
+import os
 import subprocess
 import sys
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent
+ASSETS_DIR = ROOT / "src" / "eps2pdf" / "assets"
+ICON_ICO = ASSETS_DIR / "icon.ico"
 
 
 def _common_args() -> list[str]:
-    return [
+    args = [
         "--onefile",
         "--clean",
         "--noconfirm",
@@ -30,6 +33,9 @@ def _common_args() -> list[str]:
         "--workpath", str(ROOT / "build"),
         "--specpath", str(ROOT / "build"),
     ]
+    if sys.platform == "win32" and ICON_ICO.is_file():
+        args += ["--icon", str(ICON_ICO)]
+    return args
 
 
 def _run_pyinstaller(args: list[str]) -> None:
@@ -47,12 +53,15 @@ def build_cli() -> None:
 
 
 def build_gui() -> None:
-    _run_pyinstaller([
+    args = [
         str(ROOT / "packaging" / "eps2pdf_gui_entry.py"),
         "--name", "eps2pdf-gui",
         "--windowed",
         *_common_args(),
-    ])
+    ]
+    if ASSETS_DIR.is_dir():
+        args += ["--add-data", f"{ASSETS_DIR}{os.pathsep}eps2pdf/assets"]
+    _run_pyinstaller(args)
 
 
 def main(argv: list[str] | None = None) -> None:
