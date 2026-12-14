@@ -9,8 +9,10 @@ downsampled or re-compressed lossily on the way.
 from __future__ import annotations
 
 import os
+import re
 import shutil
 import subprocess
+import sys
 from pathlib import Path
 
 GS_CANDIDATES = ("gs", "gswin64c", "gswin32c")
@@ -20,14 +22,46 @@ class ConversionError(RuntimeError):
     pass
 
 
+def _version_key(path: Path) -> tuple[int, ...]:
+    # .../gs/gs10.02.1/bin/gswin64c.exe -> (10, 2, 1)
+    m = re.search(r"gs(\d+(?:\.\d+)*)", path.parent.parent.name)
+    return tuple(int(x) for x in m.group(1).split(".")) if m else ()
+
+
+def _default_install_locations() -> list[Path]:
+    """Usual Ghostscript install paths that are often not on PATH.
+
+    The Windows installer does not add Ghostscript to PATH, and a
+    double-clicked/standalone executable on macOS does not see Homebrew's PATH.
+    """
+    found: list[Path] = []
+    if sys.platform == "win32":
+        for env in ("ProgramFiles", "ProgramW6432", "ProgramFiles(x86)"):
+            root = os.environ.get(env)
+            if not root:
+                continue
+            for exe in ("gswin64c.exe", "gswin32c.exe"):
+                found += sorted(Path(root, "gs").glob(f"gs*/bin/{exe}"), key=_version_key, reverse=True)
+    else:
+        found += [Path(p) for p in ("/opt/homebrew/bin/gs", "/usr/local/bin/gs", "/opt/local/bin/gs", "/usr/bin/gs")]
+    return [p for p in found if p.is_file()]
+
+
 def find_ghostscript(explicit: str | None = None) -> str:
     """Return the Ghostscript executable path, or raise ConversionError."""
-    for name in (explicit, os.environ.get("EPS2PDF_GS"), *GS_CANDIDATES):
+    if explicit:
+        path = shutil.which(explicit)
+        if path:
+            return path
+        raise ConversionError(f"지정한 Ghostscript를 찾을 수 없습니다: {explicit}")
+    for name in (os.environ.get("EPS2PDF_GS"), *GS_CANDIDATES):
         if not name:
             continue
         path = shutil.which(name)
         if path:
             return path
+    for path in _default_install_locations():
+        return str(path)
     raise ConversionError(
         "Ghostscript를 찾을 수 없습니다. 설치 후 PATH에 추가하거나 "
         "--gs 옵션 / EPS2PDF_GS 환경변수로 경로를 지정하세요."

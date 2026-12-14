@@ -13,6 +13,7 @@ dependencies = []
 
 [project.optional-dependencies]
 test = ["pytest", "pypdf"]
+build = ["pyinstaller>=6"]
 
 [project.scripts]
 eps2pdf = "eps2pdf.cli:main"
