@@ -25,9 +25,9 @@ if not exist ".venv-build\Scripts\python.exe" (
     %PY% -m venv .venv-build || goto :fail
 )
 set "VPY=.venv-build\Scripts\python.exe"
-echo [1/2] Installing Python packages: eps2pdf, PyInstaller, pytest, pypdf ...
+echo [1/2] Installing Python packages: eps2pdf, PySide6, PyInstaller, pytest, pypdf ...
 "%VPY%" -m pip install --upgrade pip >nul || goto :fail
-"%VPY%" -m pip install -e ".[build,test]" || goto :fail
+"%VPY%" -m pip install -e ".[build,gui,test]" || goto :fail
 
 rem --- 3. Ghostscript ------------------------------------------------------
 echo [2/2] Checking Ghostscript ...
